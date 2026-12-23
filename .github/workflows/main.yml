@@ -4,10 +4,16 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Mac runner to use (try another if one is busy)
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-15, macos-14, macos-13]
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
 
