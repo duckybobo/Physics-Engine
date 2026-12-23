@@ -1,0 +1,43 @@
+name: Build iOS app (.ipa)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the models are present
+        run: |
+          ls -la www | head -40
+          test -f www/car.wasm && test -f www/track.wasm || (echo "Unzip the three models_*.zip files into www/ first" && exit 1)
+
+      - name: Install XcodeGen and generate the project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project PhysicsEngine.xcodeproj -scheme PhysicsEngine \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" build
+
+      - name: Package the .ipa
+        run: |
+          APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
+          echo "App: $APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry PhysicsEngine-unsigned.ipa Payload
+          ls -la PhysicsEngine-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhysicsEngine-unsigned-ipa
+          path: PhysicsEngine-unsigned.ipa
