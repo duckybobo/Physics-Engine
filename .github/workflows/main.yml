@@ -8,12 +8,12 @@ on:
       runner:
         description: Mac runner to use (try another if one is busy)
         type: choice
-        default: macos-latest
-        options: [macos-latest, macos-15, macos-14, macos-13]
+        default: macos-15-intel
+        options: [macos-15-intel, macos-latest, macos-15, macos-14]
 
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
 
