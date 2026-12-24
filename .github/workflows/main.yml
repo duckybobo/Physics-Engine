@@ -1,49 +1,24 @@
-name: Build iOS app (.ipa)
-
-on:
-  push:
-    branches: [main, master]
-  workflow_dispatch:
-    inputs:
-      runner:
-        description: Mac runner to use (try another if one is busy)
-        type: choice
-        default: macos-15-intel
-        options: [macos-15-intel, macos-latest, macos-15, macos-14]
-
-jobs:
-  build:
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Check the models are present
-        run: |
-          ls -la www | head -40
-          test -f www/car.wasm && test -f www/track.wasm || (echo "Unzip the three models_*.zip files into www/ first" && exit 1)
-
-      - name: Install XcodeGen and generate the project
-        run: |
+workflows:
+  ios-unsigned:
+    name: Physics Engine unsigned ipa
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Generate the Xcode project
+        script: |
+          ls www | head -30
+          test -f www/car.wasm && test -f www/track.wasm
           brew install xcodegen
           xcodegen generate
-
       - name: Build (unsigned)
-        run: |
+        script: |
           xcodebuild -project PhysicsEngine.xcodeproj -scheme PhysicsEngine \
-            -configuration Release -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" build
-
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
       - name: Package the .ipa
-        run: |
+        script: |
           APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
-          echo "App: $APP"
           mkdir -p Payload && cp -R "$APP" Payload/
           zip -qry PhysicsEngine-unsigned.ipa Payload
-          ls -la PhysicsEngine-unsigned.ipa
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PhysicsEngine-unsigned-ipa
-          path: PhysicsEngine-unsigned.ipa
+    artifacts:
+      - PhysicsEngine-unsigned.ipa
